@@ -1,24 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Camera, Film, Sparkles } from "lucide-react";
 import { SITE } from "@/lib/constants";
 import { cloudinaryImageUrl } from "@/lib/cloudinaryUrl";
 import { IMG_GRID, IMG_HERO } from "@/lib/constants";
-import HomeGalleryPreview from "@/components/HomeGalleryPreview";
-import HomeFeaturedVideos from "@/components/HomeFeaturedVideos";
-import {
-  getPhotosPublic,
-  getVideosPublic,
-  getCategoriesPublic,
-} from "@/lib/queries/portfolio";
-import { getHeroSettingsPublic } from "@/lib/queries/siteSettings";
-
-const FALLBACK_HERO =
-  "https://res.cloudinary.com/demo/image/upload/sample.jpg";
+import { getSiteSettingsPublic } from "@/lib/queries/siteSettings";
 
 export const revalidate = 60;
-
-const serviceIcons = [Camera, Film, Sparkles];
 
 export const metadata = {
   title: "Home",
@@ -30,58 +17,55 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const [featuredPhotos, featuredVideos, categories, heroSettings] = await Promise.all([
-    getPhotosPublic({ featuredOnly: true }),
-    getVideosPublic({ featuredOnly: true }),
-    getCategoriesPublic({}),
-    getHeroSettingsPublic(),
-  ]);
+  const site = await getSiteSettingsPublic();
 
-  const heroPhoto = heroSettings?.heroPhoto || null;
-  const heroSrc = heroPhoto
-    ? cloudinaryImageUrl(heroPhoto.imageUrl, IMG_HERO)
-    : cloudinaryImageUrl(FALLBACK_HERO, IMG_HERO);
+  const heroSrc = site.heroImageUrl
+    ? cloudinaryImageUrl(site.heroImageUrl, IMG_HERO)
+    : site.heroPhoto?.imageUrl
+      ? cloudinaryImageUrl(site.heroPhoto.imageUrl, IMG_HERO)
+      : null;
 
-  const serviceCats = Array.isArray(categories)
-    ? categories.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).slice(0, 3)
-    : [];
-
-  const videoRow = Array.isArray(featuredVideos)
-    ? featuredVideos.slice(0, 4)
-    : [];
+  const aboutImageSrc = site.profileImageUrl
+    ? cloudinaryImageUrl(site.profileImageUrl, IMG_GRID)
+    : null;
 
   return (
-    <div className="page-transition">
+    <>
       <section className="relative flex min-h-screen items-end">
-        <Image
-          src={heroSrc}
-          alt={heroPhoto?.title || "Hero"}
-          fill
-          priority
-          className="hero-kenburns object-cover"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-24 pt-32 sm:px-6 lg:px-8">
+        {heroSrc ? (
+          <Image
+            src={heroSrc}
+            alt={site.displayName}
+            fill
+            priority
+            className="hero-kenburns object-cover"
+            sizes="100vw"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-zinc-950 via-background to-zinc-900" />
+        )}
+        <div className="absolute inset-0 bg-black/50" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-black/70" />
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-28 pt-36 sm:px-6 sm:pb-32 sm:pt-40 lg:px-8">
           <p className="max-w-xl animate-fadeUp text-sm uppercase tracking-[0.35em] text-accent opacity-0">
             Photography &amp; Videography
           </p>
-          <h1 className="mt-4 max-w-3xl animate-fadeUp font-serif text-5xl leading-tight text-foreground opacity-0 [animation-delay:0.12s] md:text-7xl">
-            {SITE.name}
+          <h1 className="mt-5 max-w-4xl animate-fadeUp font-serif text-4xl leading-[1.08] text-foreground opacity-0 [animation-delay:0.12s] sm:text-5xl md:text-6xl lg:text-7xl">
+            {site.displayName}
           </h1>
-          <p className="mt-6 max-w-xl animate-fadeUp text-lg text-foreground/80 opacity-0 [animation-delay:0.22s]">
-            {SITE.tagline}
+          <p className="mt-6 max-w-2xl animate-fadeUp text-lg leading-relaxed text-foreground/85 opacity-0 [animation-delay:0.22s] md:text-xl">
+            {site.tagline}
           </p>
-          <div className="mt-10 flex flex-wrap gap-3">
+          <div className="mt-12 flex flex-wrap gap-3">
             <Link
-              href="#featured"
-              className="inline-flex animate-fadeUp rounded-full border border-accent/40 bg-accent/10 px-8 py-3 text-sm uppercase tracking-[0.25em] text-accent opacity-0 transition-colors duration-200 [animation-delay:0.32s] hover:bg-accent/20"
+              href="/gallery"
+              className="inline-flex animate-fadeUp rounded-full border border-accent/40 bg-accent/10 px-8 py-3.5 text-sm uppercase tracking-[0.25em] text-accent opacity-0 transition-all duration-200 [animation-delay:0.32s] hover:border-accent/60 hover:bg-accent/20"
             >
               View Gallery
             </Link>
             <Link
               href="/contact"
-              className="inline-flex animate-fadeUp rounded-full border border-white/15 bg-background/30 px-8 py-3 text-sm uppercase tracking-[0.25em] text-foreground/90 opacity-0 transition-colors duration-200 [animation-delay:0.38s] hover:bg-white/5"
+              className="inline-flex animate-fadeUp rounded-full border border-white/20 bg-black/30 px-8 py-3.5 text-sm uppercase tracking-[0.25em] text-foreground/95 opacity-0 backdrop-blur-sm transition-all duration-200 [animation-delay:0.38s] hover:border-white/35 hover:bg-black/40"
             >
               Contact Me
             </Link>
@@ -89,92 +73,46 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section id="featured" className="py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif text-3xl text-foreground md:text-4xl">
-            Featured Work
-          </h2>
-          <p className="mt-2 max-w-2xl text-foreground/60">
-            A curated blend of luminous stills and motion studies.
-          </p>
-          <div className="mt-12">
-            <HomeGalleryPreview
-              photos={Array.isArray(featuredPhotos) ? featuredPhotos : []}
-              categories={Array.isArray(categories) ? categories : []}
-            />
-          </div>
-        </div>
-      </section>
-
-      <HomeFeaturedVideos videos={videoRow} />
-
-      <section className="border-t border-white/5 py-24">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:px-8 lg:gap-20">
-          <div className="relative min-h-[420px]">
-            <Image
-              src={cloudinaryImageUrl(FALLBACK_HERO, IMG_GRID)}
-              alt="Portrait"
-              fill
-              className="rounded-2xl object-cover"
-              sizes="(max-width: 1024px) 100vw, 50vw"
-            />
+      <section className="border-t border-white/5 py-20 md:py-28">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 xl:gap-20">
+          <div
+            className={`relative min-h-[360px] overflow-hidden rounded-2xl border border-white/10 bg-card/30 transition-transform duration-500 hover:border-accent/20 sm:min-h-[400px] lg:min-h-[420px] ${aboutImageSrc ? "" : "flex items-center justify-center"}`}
+          >
+            {aboutImageSrc ? (
+              <Image
+                src={aboutImageSrc}
+                alt={site.displayName}
+                fill
+                className="object-cover transition-transform duration-700 hover:scale-[1.02]"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
+            ) : (
+              <p className="px-6 text-center text-sm text-foreground/45">
+                Profile photo — upload in Admin → Site
+              </p>
+            )}
           </div>
           <div className="flex flex-col justify-center">
             <h2 className="font-serif text-3xl text-foreground md:text-4xl">
               About
             </h2>
-            <p className="mt-6 text-lg leading-relaxed text-foreground/70">
-              I work where emotion meets light—guiding couples through wedding
-              weekends, editorial fashion sets, and intimate celebrations with a
-              calm presence and an eye for the decisive moment.
+            <p className="mt-3 font-serif text-xl text-accent md:text-2xl">
+              {site.displayName}
             </p>
-            <p className="mt-4 text-foreground/60">
-              Film-inspired color, tactile grain when the story calls for it,
-              and delivery that feels as luxurious as the day itself.
-            </p>
+            <div className="mt-6 space-y-4 text-base leading-relaxed text-foreground/70 md:text-lg">
+              {site.aboutText.split(/\n\n+/).map((para, i) => (
+                <p key={i}>{para.trim()}</p>
+              ))}
+            </div>
             <Link
               href="/contact"
-              className="link-underline mt-8 inline-block text-sm uppercase tracking-[0.2em] text-accent"
+              className="link-underline mt-10 inline-block w-fit text-sm uppercase tracking-[0.2em] text-accent transition-colors hover:text-accent/90"
             >
               Let&apos;s collaborate
             </Link>
           </div>
         </div>
       </section>
-
-      <section className="border-t border-white/5 bg-card/30 py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif text-3xl text-foreground md:text-4xl">
-            Services
-          </h2>
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {serviceCats.map((c, i) => {
-              const Icon = serviceIcons[i % serviceIcons.length];
-              return (
-                <div
-                  key={c._id}
-                  className="rounded-2xl border border-white/10 bg-background/40 p-8 transition-colors duration-200 hover:border-accent/30"
-                >
-                  <Icon className="mt-4 h-7 w-7 text-accent" strokeWidth={1.25} />
-                  <h3 className="mt-4 font-serif text-2xl text-foreground">
-                    {c.name}
-                  </h3>
-                  <p className="mt-3 text-sm text-foreground/60">
-                    Explore bespoke collections crafted for real people and real
-                    light—tailored to your celebration.
-                  </p>
-                  <Link
-                    href="/services"
-                    className="link-underline mt-6 inline-block text-xs uppercase tracking-[0.2em] text-foreground/80"
-                  >
-                    View offerings
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }
